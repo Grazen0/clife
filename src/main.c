@@ -1,11 +1,10 @@
+#include "hash_life.h"
 #include "life.h"
-#include "naive_life.h"
 #include "util.h"
 #include <math.h>
 #include <raylib.h>
 #include <raymath.h>
 #include <stddef.h>
-#include <stdint.h>
 
 static constexpr int WIN_WIDTH = 960;
 static constexpr int WIN_HEIGHT = 540;
@@ -19,6 +18,8 @@ static constexpr float MAX_ZOOM = 10.0F;
 
 static constexpr float MIN_STEP_DELAY = 0.001F;
 static constexpr float MAX_STEP_DELAY = 1.0F;
+
+static constexpr int UI_FONT_SIZE = 30;
 
 static void process_camera_zoom(Camera2D *cam)
 {
@@ -55,6 +56,32 @@ static Coord vec2_to_coord(Vector2 vec)
     };
 }
 
+static void node_draw(const TreeNode *node, float zoom)
+{
+    Rectangle rec = {
+        CELL_SIZE * node->top_left.j,
+        CELL_SIZE * node->top_left.i,
+        CELL_SIZE * (1 << node->level),
+        CELL_SIZE * (1 << node->level),
+    };
+
+    DrawRectangleLinesEx(rec, fmaxf(LINE_THICK, 1.5F / zoom), RED);
+
+    if (node->nw == nullptr)
+        return;
+
+    node_draw(node->nw, zoom);
+    node_draw(node->ne, zoom);
+    node_draw(node->sw, zoom);
+    node_draw(node->se, zoom);
+}
+
+void hash_life_draw(const HashLife *life, float zoom)
+{
+    if (life->root != nullptr)
+        node_draw(life->root, zoom);
+}
+
 int main()
 {
     InitWindow(WIN_WIDTH, WIN_HEIGHT, "CLife");
@@ -67,9 +94,9 @@ int main()
         .zoom = 1.0F,
     };
 
-    auto life = (Life *)naive_life_create();
+    auto life = (Life *)hash_life_create();
 
-    Coord last_toggled = {};
+    bool setting = false;
 
     bool step_enabled = false;
     float step_timer = 0.0F;
@@ -79,18 +106,15 @@ int main()
         process_camera_zoom(&cam);
         process_camera_drag(&cam);
 
-        if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
-            last_toggled = (Coord){INT64_MAX, INT64_MAX};
+        Vector2 mouse = GetScreenToWorld2D(GetMousePosition(), cam);
+        Coord mouse_coord = vec2_to_coord(mouse);
 
         if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
-            Vector2 mouse = GetScreenToWorld2D(GetMousePosition(), cam);
-            Coord mouse_coord = vec2_to_coord(mouse);
 
-            if (!coord_eq(last_toggled, mouse_coord)) {
-                last_toggled = mouse_coord;
-                bool cur_val = life_get(life, mouse_coord.i, mouse_coord.j);
-                life_set(life, mouse_coord.i, mouse_coord.j, !cur_val);
-            }
+            if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
+                setting = !life_get(life, mouse_coord.i, mouse_coord.j);
+
+            life_set(life, mouse_coord.i, mouse_coord.j, setting);
         }
 
         if (IsKeyPressed(KEY_SPACE)) {
@@ -152,7 +176,15 @@ int main()
             DrawLineEx(from, to, LINE_THICK, LIGHTGRAY);
         }
 
+        hash_life_draw((const HashLife *)life, cam.zoom);
+
         EndMode2D();
+
+        const char *text = TextFormat("%d, %d", mouse_coord.i, mouse_coord.j);
+        int text_width = MeasureText(text, UI_FONT_SIZE);
+        DrawText(text, WIN_WIDTH - text_width - 30,
+                 WIN_HEIGHT - UI_FONT_SIZE - 15, UI_FONT_SIZE, BLACK);
+
         EndDrawing();
     }
 

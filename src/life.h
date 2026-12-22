@@ -9,7 +9,7 @@ typedef struct {
     void (*deinit)(Life *life);
     void (*reset)(Life *life);
     bool (*get)(const Life *life, i64 i, i64 j);
-    void (*set)(Life *life, i64 i, i64 j, bool val);
+    void (*set)(Life *life, i64 i, i64 j, bool alive);
     void (*step)(Life *life);
 } LifeVTable;
 
@@ -32,9 +32,9 @@ static inline bool life_get(const Life *life, i64 i, i64 j)
     return life->vtable->get(life, i, j);
 }
 
-static inline void life_set(Life *life, i64 i, i64 j, bool val)
+static inline void life_set(Life *life, i64 i, i64 j, bool alive)
 {
-    life->vtable->set(life, i, j, val);
+    life->vtable->set(life, i, j, alive);
 }
 
 static inline void life_step(Life *life)

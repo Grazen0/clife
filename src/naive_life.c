@@ -19,9 +19,9 @@ static bool naive_life_vtbl_get(const Life *life, i64 i, i64 j)
     return naive_life_get((const NaiveLife *)life, i, j);
 }
 
-static void naive_life_vtbl_set(Life *life, i64 i, i64 j, bool val)
+static void naive_life_vtbl_set(Life *life, i64 i, i64 j, bool alive)
 {
-    naive_life_set((NaiveLife *)life, i, j, val);
+    naive_life_set((NaiveLife *)life, i, j, alive);
 }
 
 static void naive_life_vtbl_step(Life *life)
@@ -37,7 +37,7 @@ static size_t count_neighbors(const NaiveLife *life, i64 i, i64 j)
         for (i64 sj = -1; sj <= 1; ++sj) {
             if (si != 0 || sj != 0) {
                 Coord c = {i + si, j + sj};
-                if (coord_set_contains(&life->active, c))
+                if (coord_set_contains(&life->alive, c))
                     ++count;
             }
         }
@@ -58,7 +58,7 @@ NaiveLife naive_life_init()
 
     return (NaiveLife){
         .base = {.vtable = &VTABLE},
-        .active = coord_set_init(),
+        .alive = coord_set_init(),
     };
 }
 
@@ -81,32 +81,32 @@ void naive_life_destroy(NaiveLife *life)
 
 void naive_life_deinit(NaiveLife *life)
 {
-    coord_set_deinit(&life->active);
+    naive_life_reset(life);
 }
 
 void naive_life_reset(NaiveLife *life)
 {
-    coord_set_clear(&life->active);
+    coord_set_clear(&life->alive);
 }
 
 bool naive_life_get(const NaiveLife *life, i64 i, i64 j)
 {
-    return coord_set_contains(&life->active, (Coord){i, j});
+    return coord_set_contains(&life->alive, (Coord){i, j});
 }
 
-void naive_life_set(NaiveLife *life, i64 i, i64 j, bool val)
+void naive_life_set(NaiveLife *life, i64 i, i64 j, bool alive)
 {
-    if (val)
-        coord_set_insert(&life->active, (Coord){i, j});
+    if (alive)
+        coord_set_insert(&life->alive, (Coord){i, j});
     else
-        coord_set_remove(&life->active, (Coord){i, j});
+        coord_set_remove(&life->alive, (Coord){i, j});
 }
 
 void naive_life_step(NaiveLife *life)
 {
     CoordSet affected = coord_set_init();
 
-    CoordSetIter iter = coord_set_iter_init(&life->active);
+    CoordSetIter iter = coord_set_iter_init(&life->alive);
 
     Coord *coord = {};
     while ((coord = coord_set_iter_next(&iter)) != nullptr) {
@@ -118,20 +118,20 @@ void naive_life_step(NaiveLife *life)
         }
     }
 
-    CoordSet new_active = coord_set_init();
+    CoordSet new_alive = coord_set_init();
     CoordSetIter affected_iter = coord_set_iter_init(&affected);
 
     while ((coord = coord_set_iter_next(&affected_iter)) != nullptr) {
-        bool active = coord_set_contains(&life->active, *coord);
+        bool alive = coord_set_contains(&life->alive, *coord);
         size_t n = count_neighbors(life, coord->i, coord->j);
 
-        bool active_next = active ? (n >= 2 && n <= 3) : n == 3;
-        if (active_next)
-            coord_set_insert(&new_active, *coord);
+        bool alive_next = alive ? (n >= 2 && n <= 3) : n == 3;
+        if (alive_next)
+            coord_set_insert(&new_alive, *coord);
     }
 
-    coord_set_deinit(&life->active);
-    life->active = new_active;
+    coord_set_deinit(&life->alive);
+    life->alive = new_alive;
 
     coord_set_deinit(&affected);
 }

@@ -15,6 +15,7 @@ dependencies = [
 
 sources = [
   'src/coord_set.c',
+  'src/hash_life.c',
   'src/life.c',
   'src/main.c',
   'src/naive_life.c',

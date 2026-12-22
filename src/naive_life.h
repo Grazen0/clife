@@ -7,7 +7,7 @@
 
 typedef struct {
     Life base;
-    CoordSet active;
+    CoordSet alive;
 } NaiveLife;
 
 NaiveLife naive_life_init();
@@ -22,7 +22,7 @@ void naive_life_reset(NaiveLife *life);
 
 bool naive_life_get(const NaiveLife *life, i64 i, i64 j);
 
-void naive_life_set(NaiveLife *life, i64 i, i64 j, bool val);
+void naive_life_set(NaiveLife *life, i64 i, i64 j, bool alive);
 
 void naive_life_step(NaiveLife *life);
 
